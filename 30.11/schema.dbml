@@ -1,0 +1,51 @@
+Project hotel_complex {
+  database_type: 'PostgreSQL'
+  Note: 'Схема гостиничного комплекса: номерной фонд, гости, бронирования'
+}
+
+Enum room_category {
+  standard
+  comfort
+  business
+  suite
+  deluxe
+}
+
+Table guests {
+  guest_id integer [pk, increment]
+  full_name varchar(120) [not null]
+  phone varchar(20) [not null]
+  email varchar(120) [unique, not null]
+  passport_no varchar(11) [not null, note: 'Серия и номер паспорта']
+  created_at timestamptz [default: `now()`]
+}
+
+Table room_types {
+  type_id integer [pk, increment]
+  category room_category [not null]
+  base_price numeric(10,2) [not null, note: 'Цена за сутки, руб.']
+  capacity smallint [not null]
+  amenities jsonb [note: 'Удобства: wi-fi, мини-бар, вид и т.д.']
+}
+
+Table rooms {
+  room_id integer [pk, increment]
+  hotel_id smallint [not null]
+  room_number varchar(6) [not null]
+  type_id integer [not null, ref: > room_types.type_id]
+  floor smallint [not null]
+  is_active boolean [default: true]
+  note: 'Уникальность номера в рамках корпуса (hotel_id, room_number)'
+}
+
+Table bookings {
+  booking_id bigint [pk, increment]
+  room_id integer [not null, ref: > rooms.room_id]
+  guest_id integer [not null, ref: > guests.guest_id]
+  stay daterange [not null, note: 'Период проживания; пересечения запрещены']
+  discount discount_percent [not null, default: 0]
+  nights smallint [note: 'Вычисляемый столбец']
+  total_price numeric(12,2) [note: 'Вычисляемый столбец: цена с учётом скидки']
+  extra_services jsonb [default: '{}', note: 'Доп. услуги: завтрак, трансфер']
+  status varchar(15) [not null, default: 'confirmed']
+}
